@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yadea Saver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ======================================================================
+  FILES:  app.html  style.css  images.js  vendor/jspdf.umd.min.js  (logos are inside images.js)
+  HOW TO UPDATE PRICES (back end, users cannot change these):
+    Search this file for  #CHANGE-MONTHLY    petrol price, service prices, scooter prices, home units
+    Search this file for  #CHANGE-QUARTERLY  electricity tariff, when PUCSL revises it
+    Search this file for  #BACKEND           where sign-in details can be sent to your server
+  All of them are inside the CONFIG block in the <script> at the bottom.
+====================================================================== -->
+
+<div class="phone" id="appFrame">
+
+  <div class="progress" id="progress" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+
+  <main class="screens">
+
+    <!-- 0. WELCOME -->
+    <section class="screen welcome is-active" id="s0" aria-label="Welcome">
+      <div class="partners">
+        <img id="logoYadea" alt="Yadea | Abans Auto">
+      </div>
+      <div class="hero-art">
+        <div class="slides" id="slides" aria-hidden="true"></div>
+      </div>
+      <div class="stack">
+        <h1>See what your petrol bike really costs</h1>
+        <p class="lead">Add your daily ride. We show your cost per day, month, year and 4 years, and how much a Yadea electric scooter saves you.</p>
+      </div>
+      <button class="btn push" data-go="1">Get started</button>
+    </section>
+
+    <!-- 1. SIGN IN -->
+    <section class="screen" id="s1" aria-label="Sign in">
+      <div class="stack">
+        <h1>Tell us about you</h1>
+        <p class="lead">We use this to prepare your savings report.</p>
+      </div>
+
+      <form class="card" id="loginForm" novalidate>
+        <label class="field">Your name
+          <input id="name" type="text" autocomplete="off" placeholder="Full name" maxlength="60">
+        </label>
+        <label class="field">Phone number
+          <input id="phone" type="tel" inputmode="tel" autocomplete="off" placeholder="07X XXX XXXX" maxlength="16">
+        </label>
+        <div>
+          <div class="label" id="interestLabel" style="margin-bottom:8px">Which Yadea are you looking for?</div>
+          <div class="chips" id="interestChips" role="group" aria-labelledby="interestLabel"></div>
+        </div>
+        <p class="error" id="formError" role="alert"></p>
+        <p class="privacy" id="privacy"></p>
+      </form>
+
+      <button class="btn push" id="loginBtn" type="button">Continue</button>
+    </section>
+
+    <!-- 2. YOUR RIDE -->
+    <section class="screen" id="s2" aria-label="Your ride">
+      <div class="stack">
+        <h1>Your daily ride</h1>
+        <p class="lead">Tell us how you ride today.</p>
+      </div>
+
+      <div class="card">
+        <label class="field">Petrol bike
+          <select id="bike"></select>
+        </label>
+        <label class="field">Bike km per litre
+          <input id="kmpl" type="number" inputmode="decimal" min="1" step="0.5">
+        </label>
+        <div class="slider-row">
+          <div class="top"><label for="km">Km per day</label><b id="kmOut">60 km</b></div>
+          <input id="km" type="range" min="5" max="150" step="1">
+        </div>
+        <label class="field">Riding days per month
+          <input id="days" type="number" inputmode="numeric" min="1" max="31">
+        </label>
+      </div>
+
+      <div>
+        <div class="label" style="margin-bottom:8px">Yadea scooter</div>
+        <div class="chips" id="modelChips"></div>
+      </div>
+
+      <div class="scooter-card" id="prevCard">
+        <div class="photo"><img id="prevImg" alt=""></div>
+        <div class="info">
+          <div class="t"><strong id="prevName"></strong><span id="prevPrice"></span></div>
+          <div class="spec" id="prevSpec"></div>
+        </div>
+      </div>
+
+      <div class="card fixed">
+        <div class="fixed-head"><strong>Prices used</strong><span class="lock">Fixed</span></div>
+        <div class="row"><span id="fxPetrolL">Petrol 92</span><b id="fxPetrol"></b></div>
+        <div class="row"><span>Petrol bike service</span><b id="fxPSvc"></b></div>
+        <div class="row"><span>Yadea service</span><b id="fxESvc"></b></div>
+        <div class="row"><span>Home electricity</span><b id="fxHome"></b></div>
+        <p class="foot" id="fxNote"></p>
+      </div>
+
+      <button class="btn push" data-go="3">See my savings</button>
+    </section>
+
+    <!-- 3. SAVINGS -->
+    <section class="screen" id="s3" aria-label="Your savings">
+      <div class="stack">
+        <h1>Your savings</h1>
+        <p class="lead" id="subline"></p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Time period" id="tabs">
+        <span class="glider" id="tabGlider"></span>
+        <button role="tab" data-period="today">Today</button>
+        <button role="tab" data-period="month">Month</button>
+        <button role="tab" data-period="year">Year</button>
+        <button role="tab" data-period="five">4 years</button>
+      </div>
+
+      <div class="hero" aria-live="polite">
+        <span class="k" id="heroLabel"></span>
+        <span class="big" id="heroNum">Rs 0</span>
+        <span class="s" id="heroSub"></span>
+      </div>
+
+      <div class="mini">
+        <div class="photo"><img id="miniImg" alt=""></div>
+        <div class="info"><strong id="miniName"></strong><span id="miniPrice"></span><small id="miniSpec"></small></div>
+      </div>
+
+      <div class="bars">
+        <div class="bar-row"><span>Petrol bike</span><b id="petrolNum">Rs 0</b></div>
+        <div class="bar"><i id="petrolBar"></i></div>
+        <div class="bar-row"><span id="evName">Yadea</span><b id="evNum">Rs 0</b></div>
+        <div class="bar"><i class="orange" id="evBar"></i></div>
+      </div>
+
+      <div class="acc" id="accP">
+        <button class="acc-head" aria-expanded="false">
+          <span>Petrol bike costs</span>
+          <span class="r"><span id="accPnum">Rs 0</span>
+            <svg width="16" height="10" viewBox="0 0 16 10" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 2l6 6 6-6"/></svg></span>
+        </button>
+        <div class="acc-body"><div class="acc-inner"><div>
+          <div class="row"><span id="pFuelL">Petrol</span><b id="pFuel"></b></div>
+          <div class="row"><span>Service and oil</span><b id="pSvc"></b></div>
+        </div></div></div>
+      </div>
+
+      <div class="acc" id="accE">
+        <button class="acc-head" aria-expanded="false">
+          <span id="accEname">Yadea costs</span>
+          <span class="r"><span id="accEnum">Rs 0</span>
+            <svg width="16" height="10" viewBox="0 0 16 10" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 2l6 6 6-6"/></svg></span>
+        </button>
+        <div class="acc-body"><div class="acc-inner"><div>
+          <div class="row"><span id="eElecL">Electricity</span><b id="eElec"></b></div>
+          <div class="row"><span>Service</span><b id="eSvc"></b></div>
+        </div></div></div>
+      </div>
+
+      <div class="payback" id="payback"></div>
+      <div class="notes" id="notes"></div>
+
+      <button class="btn outline" id="pdfBtn" type="button">Download PDF report</button>
+      <p class="foot" id="foot"></p>
+    </section>
+
+    <!-- 4. SCOOTERS -->
+    <section class="screen" id="s4" aria-label="Compare scooters">
+      <div class="stack">
+        <h1>Compare scooters</h1>
+        <p class="lead" id="cmpLead"></p>
+      </div>
+      <div id="modelList" class="model-list"></div>
+    </section>
+
+  </main>
+
+  <!-- bottom pill navigation -->
+  <nav class="tabbar" id="tabbar" aria-label="Main">
+    <span class="glider" id="navGlider"></span>
+    <button data-go="2">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-8h5l3 8M9 9H6"/></svg>My ride
+    </button>
+    <button data-go="3">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Savings
+    </button>
+    <button data-go="4">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Scooters
+    </button>
+  </nav>
+
+</div>
+
+<script src="images.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ========================================================================
+     CONFIG  -  the only block you need to edit. Users cannot change these.
+     #CHANGE-MONTHLY   = check every month
+     #CHANGE-QUARTERLY = check when PUCSL revises electricity prices
+     #BACKEND          = connect to your own server
+     ===================================================================== */
+  const CONFIG = {
+
+    // Petrol 92 pump price, Rs per litre (CPC)
+    petrolPrice: 394,                 // #CHANGE-MONTHLY
+    petrolPriceDate: '30 Nov 2026',   // #CHANGE-MONTHLY  (date the price was set)
+
+    // Service: whichever comes first, the km or the months
+    petrolService: { cost: 6500, everyKm: 5000, everyMonths: 6 },  // #CHANGE-MONTHLY
+    evService:     { cost: 2400, everyKm: 5000, everyMonths: 6 },  // #CHANGE-MONTHLY
+
+    // Units the home uses now without the scooter (average Sri Lankan house = 90)
+    homeUnits: 90,                    // #CHANGE-MONTHLY
+
+    // Real range is a little less than the claimed range. 0.85 = 85%
+    rangeFactor: 0.85,
+
+    // Google Sheet connection. Paste the web app address from Google Apps Script (it ends in /exec).
+    // Leave '' to keep sign-in details on the customer's own device only. See SETUP-GOOGLE-SHEET.txt
+    leadEndpoint: 'https://script.google.com/macros/s/AKfycbz5kqzZvKDyLmrMI0H2HGicbnvCGxseGit6NlYSqOolNA_5IEdu_0W9RX3m53iZh_xc/exec',                 // #BACKEND  e.g. 'https://script.google.com/macros/s/XXXX/exec'
+    leadKey: 'Yadea',                      // #BACKEND  same secret word as SECRET in the Google script
+
+    // Short line shown under the sign-in form
+    privacyNote: 'Your name and number are saved by Abans Auto to prepare your report and follow up about your scooter.',
+
+    // Yadea scooters. range = km per charge, units = electricity units for one full charge
+    models: [
+      { id: 't5l',    name: 'T5L',      range: 90,  units: 1.5, motor: '1500W',      price: 549950 }, // #CHANGE-MONTHLY price in Rs
+      { id: 'ruibin', name: 'Ruibin L', range: 100, units: 1.5, motor: '1000W',      price: 459950 }, // #CHANGE-MONTHLY price in Rs
+      { id: 'gt70',   name: 'GT70',     range: 200, units: 5.5, motor: '3700W peak', price: 779950 }, // #CHANGE-MONTHLY price in Rs
+      { id: 'gt80',   name: 'GT80',     range: 200, units: 5.5, motor: '5000W',      price: 849950 }  // #CHANGE-MONTHLY price in Rs
+    ],
+
+    // Petrol bikes: km per litre in mixed riding
+    bikes: [
+      { id: 'avg',      name: 'Average bike (45-50 km/L)', kmpl: 47.5 },
+      { id: 'platina',  name: 'Bajaj Platina 100',   kmpl: 70 },
+      { id: 'xtreme',   name: 'Hero Xtreme 125R',    kmpl: 55 },
+      { id: 'rayzr',    name: 'Yamaha Ray ZR 125',   kmpl: 50 },
+      { id: 'discover', name: 'Bajaj Discover 150',  kmpl: 50 },
+      { id: 'ntorq',    name: 'TVS Ntorq 125',       kmpl: 45 },
+      { id: 'hunk',     name: 'Hero Hunk 160',       kmpl: 45 },
+      { id: 'apache',   name: 'TVS Apache 160',      kmpl: 45 },
+      { id: 'ns200',    name: 'Bajaj Pulsar NS200',  kmpl: 35 }
+    ],
+
+    // Domestic electricity tariff, effective 11 May 2026 (30-day bill)  // #CHANGE-QUARTERLY
+    // Units choose the band. Inside the band each block has a rate. The fixed charge is the one on the block the bill stops in.
+    tariff: [
+      { max: 60, blocks: [ { to: 30, rate: 5, fixed: 80 }, { to: 60, rate: 9, fixed: 210 } ] },
+      { max: 180, blocks: [ { to: 60, rate: 14, fixed: 0 }, { to: 90, rate: 20, fixed: 400 }, { to: 120, rate: 28, fixed: 1000 }, { to: 180, rate: 44, fixed: 1500 } ] },
+      { max: Infinity, blocks: [ { to: 180, rate: 32.5, fixed: 0 }, { to: Infinity, rate: 100, fixed: 2500 } ] }
+    ]
+  };
+
+  /* ====================== helpers ====================== */
+
+  const A = window.ASSETS || {};
+  const $ = (id) => document.getElementById(id);
+  const num = (v) => { const n = parseFloat(v); return isFinite(n) && n > 0 ? n : 0; };
+  const rs = (v) => 'Rs ' + Math.round(Math.abs(v)).toLocaleString('en-US');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function bill(units) {
+    if (units <= 0) return 0;
+    const band = CONFIG.tariff.find((b) => units <= b.max);
+    let energy = 0, fixed = 0, prev = 0;
+    for (const b of band.blocks) {
+      const take = Math.min(units, b.to) - prev;
+      if (take > 0) energy += take * b.rate;
+      if (units <= b.to) { fixed = b.fixed; break; }
+      prev = b.to;
+    }
+    return energy + fixed;
+  }
+
+  function serviceMonthly(kmMonth, s) {
+    return s.cost * Math.max(kmMonth / s.everyKm, 1 / s.everyMonths);
+  }
+
+  function monthsText(m) {
+    if (m < 12) return m + ' months';
+    const y = Math.floor(m / 12), r = m % 12;
+    return m + ' months (' + y + ' yr' + (r ? ' ' + r + ' mo' : '') + ')';
+  }
+
+  /* ====================== state ====================== */
+
+  const KEY = 'yadea-saver-v2';
+  // Nothing is remembered: every refresh or new visit starts clean. Any old saved data is wiped.
+  let saved = {};
+  try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+
+  // Only ride inputs and sign-in details are remembered. Prices always come from CONFIG.
+  const state = Object.assign(
+    { bikeId: 'avg', kmpl: 47.5, km: 60, days: 26, model: 't5l', name: '', phone: '', interest: '' },
+    saved,
+    { screen: 0, period: 'month', leadId: '' }
+  );
+
+  function persist() { /* intentionally empty: entries are not stored on the device */ }
+
+  /* ====================== calculation ====================== */
+
+  function calc(modelId) {
+    const m = CONFIG.models.find((x) => x.id === modelId) || CONFIG.models[0];
+    const days = Math.max(1, num(state.days));
+    const km = num(state.km);
+    const kmMonth = km * days;
+    const kmpl = Math.max(1, num(state.kmpl));
+
+    // petrol bike, per month
+    const litres = kmMonth / kmpl;
+    const pFuel = litres * CONFIG.petrolPrice;
+    const pSvc = serviceMonthly(kmMonth, CONFIG.petrolService);
+
+    // electric scooter, per month
+    const units = kmMonth / (m.range * CONFIG.rangeFactor) * m.units;
+    const home = CONFIG.homeUnits;
+    const eElec = bill(home + units) - bill(home);
+    const eSvc = serviceMonthly(kmMonth, CONFIG.evService);
+
+    const petrol = pFuel + pSvc;
+    const ev = eElec + eSvc;
+    const save = petrol - ev;
+    const payback = save > 0 ? Math.ceil(m.price / save) : null;
+    return { m, days, km, kmMonth, kmpl, litres, pFuel, pSvc, units, home, eElec, eSvc, petrol, ev, save, payback };
+  }
+
+  const PERIODS = {
+    today: { f: (r) => 1 / r.days, label: 'today', sub: "for today's ride" },
+    month: { f: () => 1, label: 'this month', sub: 'every month' },
+    year:  { f: () => 12, label: 'this year', sub: 'in 12 months' },
+    five:  { f: () => 48, label: 'in 4 years', sub: "in 48 months, at today's prices" }
+  };
+
+  /* ====================== animation helper ====================== */
+
+  function tween(el, to, fmt) {
+    const from = el._v || 0;
+    el._v = to;
+    cancelAnimationFrame(el._raf);
+    if (reduceMotion || from === to) { el.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = 600;
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(from + (to - from) * e);
+      if (p < 1) el._raf = requestAnimationFrame(step);
+    };
+    el._raf = requestAnimationFrame(step);
+  }
+
+  /* ====================== render ====================== */
+
+  function specChips(m) {
+    return '<i>' + m.motor + '</i><i>' + m.range + ' km</i><i>' + m.units + ' units / charge</i>';
+  }
+
+  function render() {
+    const r = calc(state.model);
+    const model = r.m;
+    const per = PERIODS[state.period];
+    const k = per.f(r);
+
+    $('kmOut').textContent = num(state.km) + ' km';
+
+    // ride screen: scooter preview + fixed prices
+    const prevImg = $('prevImg');
+    if (prevImg.dataset.m !== model.id) {
+      prevImg.dataset.m = model.id;
+      prevImg.src = A[model.id] || '';
+      prevImg.alt = 'Yadea ' + model.name;
+      const card = $('prevCard'); card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap');
+    }
+    $('prevName').textContent = 'Yadea ' + model.name;
+    $('prevPrice').textContent = rs(model.price);
+    $('prevSpec').innerHTML = specChips(model);
+    $('fxPetrolL').textContent = 'Petrol 92 (set ' + CONFIG.petrolPriceDate + ')';
+    $('fxPetrol').textContent = rs(CONFIG.petrolPrice) + ' / litre';
+    $('fxPSvc').textContent = rs(CONFIG.petrolService.cost);
+    $('fxESvc').textContent = rs(CONFIG.evService.cost);
+    $('fxHome').textContent = CONFIG.homeUnits + ' units a month';
+    $('fxNote').textContent = 'Service every ' + CONFIG.petrolService.everyKm.toLocaleString('en-US') + ' km or ' + CONFIG.petrolService.everyMonths + ' months, whichever comes first.';
+
+    // savings screen
+    const bike = CONFIG.bikes.find((b) => b.id === state.bikeId);
+    $('subline').textContent = (state.name ? 'For ' + state.name + ' · ' : '') + (bike ? bike.name : 'Your bike') + ' · ' + num(state.km) + ' km a day';
+
+    const save = r.save * k;
+    $('heroLabel').textContent = save >= 0 ? 'You save ' + per.label : 'Extra cost ' + per.label;
+    tween($('heroNum'), Math.abs(save), (v) => 'Rs ' + Math.round(v).toLocaleString('en-US'));
+    $('heroSub').textContent = 'with Yadea ' + model.name + ', ' + per.sub;
+
+    const miniImg = $('miniImg');
+    if (miniImg.dataset.m !== model.id) { miniImg.dataset.m = model.id; miniImg.src = A[model.id] || ''; miniImg.alt = 'Yadea ' + model.name; }
+    $('miniName').textContent = 'Yadea ' + model.name;
+    $('miniPrice').textContent = rs(model.price);
+    $('miniSpec').textContent = model.motor + ' · ' + model.range + ' km per charge';
+
+    const petrol = r.petrol * k, ev = r.ev * k;
+    tween($('petrolNum'), petrol, rs);
+    tween($('evNum'), ev, rs);
+    $('evName').textContent = 'Yadea ' + model.name;
+    const top = Math.max(petrol, ev, 1);
+    $('petrolBar').style.width = (petrol / top * 100) + '%';
+    $('evBar').style.width = (ev / top * 100) + '%';
+
+    tween($('accPnum'), petrol, rs);
+    $('pFuelL').textContent = 'Petrol, ' + (r.litres * k).toFixed(1) + ' litres';
+    $('pFuel').textContent = rs(r.pFuel * k);
+    $('pSvc').textContent = rs(r.pSvc * k);
+
+    $('accEname').textContent = 'Yadea ' + model.name + ' costs';
+    tween($('accEnum'), ev, rs);
+    $('eElecL').textContent = 'Charging, ' + (r.units * k).toFixed(1) + ' units';
+    $('eElec').textContent = rs(r.eElec * k);
+    $('eSvc').textContent = rs(r.eSvc * k);
+
+    // payback (scooter price is set in CONFIG)
+    const pb = $('payback');
+    if (r.payback) {
+      const net5 = r.save * 48 - model.price;
+      pb.innerHTML = 'Scooter price ' + rs(model.price) + '. It pays for itself in <strong>' + monthsText(r.payback) + '</strong>. ' +
+        (net5 >= 0 ? 'After 4 years you are <strong>' + rs(net5) + '</strong> better off.'
+                   : 'After 4 years you have earned back all but <strong>' + rs(-net5) + '</strong> of the price.');
+    } else {
+      pb.textContent = 'At this ride the scooter does not save money, so it does not pay back.';
+    }
+
+    const notes = [];
+    if (r.km > model.range * CONFIG.rangeFactor) notes.push('Your daily ride is longer than one charge of the ' + model.name + ' (about ' + Math.round(model.range * CONFIG.rangeFactor) + ' km). You would need to charge during the day.');
+    if (r.home <= 180 && r.home + r.units > 180) notes.push('Charging takes your home above 180 units, where the electricity price jumps.');
+    else if (r.home > 0 && bill(r.home + r.units) - bill(r.home) > r.units * 40) notes.push('Charging moves your home to a higher electricity band, so each unit costs more.');
+    $('notes').innerHTML = notes.map((n) => '<span>' + n + '</span>').join('');
+
+    $('foot').textContent = 'Range counted at ' + Math.round(CONFIG.rangeFactor * 100) + '% of the maker claim. Prices stay as today for the whole period. Estimates only.';
+
+    renderChips();
+    renderModels(r);
+    renderTabs();
+  }
+
+  function renderTabs() {
+    const order = ['today', 'month', 'year', 'five'];
+    document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.period === state.period)));
+    $('tabGlider').style.transform = 'translateX(' + (order.indexOf(state.period) * 100) + '%)';
+  }
+
+  function renderChips() {
+    document.querySelectorAll('#modelChips .chip-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.model === state.model)));
+    document.querySelectorAll('#interestChips .chip-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.interest === state.interest)));
+  }
+
+  function renderModels(cur) {
+    $('cmpLead').textContent = 'Based on ' + Math.round(cur.kmMonth).toLocaleString('en-US') + ' km a month. Tap one to see its savings.';
+    $('modelList').innerHTML = CONFIG.models.map((m) => {
+      const c = calc(m.id);
+      return '<button class="model' + (m.id === state.model ? ' on' : '') + '" data-model="' + m.id + '">' +
+        '<div class="photo"><img src="' + (A[m.id] || '') + '" alt="Yadea ' + m.name + '"></div>' +
+        '<div class="body"><div class="t"><span>Yadea ' + m.name + '</span>' + (m.id === state.model ? '<em>Selected</em>' : '') + '</div>' +
+        '<div class="price">' + rs(m.price) + '</div>' +
+        '<div class="spec">' + specChips(m) + '</div>' +
+        '<div class="sv">' + (c.save >= 0 ? 'Saves <b>' + rs(c.save) + '</b> a month' : 'Costs <b>' + rs(c.save) + '</b> more a month') +
+        (c.payback ? ' · pays back in ' + monthsText(c.payback).split(' (')[0] : '') + '</div></div>' +
+        '</button>';
+    }).join('');
+  }
+
+  /* ====================== navigation ====================== */
+
+  function goTo(i) {
+    state.screen = i;
+    document.querySelectorAll('.screen').forEach((s, idx) => {
+      s.classList.toggle('is-active', idx === i);
+      s.classList.toggle('is-before', idx < i);
+      if (idx === i) s.scrollTop = 0;
+    });
+    document.querySelectorAll('#progress span').forEach((p, idx) => p.classList.toggle('on', idx <= i));
+    $('tabbar').classList.toggle('show', i >= 2);
+    if (i === 3) sendLead('ride');
+    $('navGlider').style.transform = 'translateX(' + (Math.max(0, i - 2) * 100) + '%)';
+    document.querySelectorAll('#tabbar button').forEach((b) => {
+      if (Number(b.dataset.go) === i) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    render();
+  }
+
+  /* ====================== build the screens ====================== */
+
+  // logos
+  $('logoYadea').src = A.yadea || '';
+
+  // welcome slideshow of the 4 scooters
+  $('slides').innerHTML = CONFIG.models.map((m, i) => '<img class="' + (i === 0 ? 'on' : '') + '" src="' + (A[m.id] || '') + '" alt="">').join('');
+  if (!reduceMotion) {
+    let si = 0;
+    setInterval(() => {
+      const imgs = document.querySelectorAll('#slides img');
+      imgs[si].classList.remove('on'); si = (si + 1) % imgs.length; imgs[si].classList.add('on');
+    }, 3200);
+  }
+
+  $('bike').innerHTML = CONFIG.bikes.map((b) => '<option value="' + b.id + '">' + b.name + '</option>').join('');
+  $('modelChips').innerHTML = CONFIG.models.map((m) =>
+    '<button class="chip-btn" type="button" data-model="' + m.id + '" aria-pressed="false"><strong>' + m.name + '</strong><small>' + m.range + ' km · ' + m.motor + '</small></button>'
+  ).join('');
+  $('interestChips').innerHTML = CONFIG.models.map((m) =>
+    '<button class="chip-btn" type="button" data-interest="' + m.id + '" aria-pressed="false"><strong>' + m.name + '</strong><small>' + rs(m.price) + '</small></button>'
+  ).join('') + '<button class="chip-btn wide" type="button" data-interest="unsure" aria-pressed="false"><strong>Not sure yet</strong><small>Show me all of them</small></button>';
+
+  function fillInputs() {
+    $('bike').value = state.bikeId;
+    $('kmpl').value = state.kmpl;
+    $('km').value = state.km;
+    $('days').value = state.days;
+    $('name').value = state.name;
+    $('phone').value = state.phone;
+  }
+  fillInputs();
+  $('privacy').textContent = CONFIG.privacyNote;
+
+  /* ====================== sign in ====================== */
+
+  function validate() {
+    const name = state.name.trim();
+    const phone = state.phone.replace(/[\s-]/g, '');
+    if (name.length < 2) return { field: 'name', msg: 'Please enter your name.' };
+    if (!/^(?:\+94|0)\d{9}$/.test(phone)) return { field: 'phone', msg: 'Enter a Sri Lankan phone number, like 0771234567.' };
+    if (!state.interest) return { field: null, msg: 'Pick the scooter you are looking for, or choose Not sure yet.' };
+    return null;
+  }
+
+  // Sends one row to the Google Sheet. 'signin' creates the row, 'ride' fills in the ride details on the same row.
+  function sendLead(event) {
+    if (!CONFIG.leadEndpoint || !state.leadId) return;
+    const bike = CONFIG.bikes.find((b) => b.id === state.bikeId);
+    const m = CONFIG.models.find((x) => x.id === state.model);
+    const wanted = CONFIG.models.find((x) => x.id === state.interest);
+    const body = {
+      key: CONFIG.leadKey, id: state.leadId, event,
+      name: state.name.trim(), phone: state.phone.replace(/[\s-]/g, ''),
+      interest: wanted ? 'Yadea ' + wanted.name : 'Not sure yet',
+      bike: bike ? bike.name : '', kmPerDay: num(state.km), daysPerMonth: num(state.days),
+      scooter: m ? 'Yadea ' + m.name : ''
+    };
+    try {
+      // text/plain + no-cors: Google Apps Script accepts it from any web page without a permission check
+      fetch(CONFIG.leadEndpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+    } catch (e) { /* never block the customer */ }
+  }
+
+  function submitLead() {
+    const bad = validate();
+    $('formError').textContent = bad ? bad.msg : '';
+    $('name').removeAttribute('aria-invalid'); $('phone').removeAttribute('aria-invalid');
+    if (bad) {
+      if (bad.field) { const el = $(bad.field); el.setAttribute('aria-invalid', 'true'); el.focus(); }
+      return;
+    }
+    if (state.interest !== 'unsure') state.model = state.interest;
+    persist();
+    state.leadId = 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    sendLead('signin');
+    goTo(2);
+  }
+
+  /* ====================== PDF report ====================== */
+
+  const FONT = '"Noto Sans", Arial, sans-serif';
+  const NAVY = '#1F3A5F', ORANGE = '#FF5F00';
+
+  function chart(w, h, draw) {
+    const c = document.createElement('canvas'), s = 2;
+    c.width = w * s; c.height = h * s;
+    const ctx = c.getContext('2d');
+    ctx.scale(s, s);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    draw(ctx, w, h);
+    return c.toDataURL('image/png');
+  }
+
+  function niceStep(max, ticks) {
+    const x = max / ticks, mag = Math.pow(10, Math.floor(Math.log10(x))), n = x / mag;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
+  }
+  const kfmt = (v) => {
+    const a = Math.abs(v), sign = v < 0 ? '-' : '';
+    if (a >= 1e6) return sign + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M';
+    if (a >= 1000) return sign + Math.round(a / 1000) + 'k';
+    return sign + Math.round(a);
+  };
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  // chart 1: total cost over 4 years (line chart, banded years)
+  function chartCumulative(r) {
+    return chart(1000, 480, (ctx, w, h) => {
+      const L = 84, R = 150, T = 64, B = 56, pw = w - L - R, ph = h - T - B;
+      const petrolAt = (m) => r.petrol * m, evAt = (m) => r.m.price + r.ev * m;
+      const maxV = Math.max(petrolAt(48), evAt(48));
+      const step = niceStep(maxV, 5), yMax = step * Math.ceil(maxV / step);
+      const X = (m) => L + (m / 48) * pw, Y = (v) => T + ph - (v / yMax) * ph;
+
+      for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#E9EAE9' : '#F4F4F4'; ctx.fillRect(X(i * 12), T, X(12) - X(0), ph); }
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      ctx.font = '500 15px ' + FONT; ctx.fillStyle = '#6B6B70'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let v = 0; v <= yMax + 1; v += step) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + pw, Y(v)); ctx.stroke(); ctx.fillText(kfmt(v), L - 12, Y(v)); }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      for (let i = 0; i <= 4; i++) ctx.fillText(i === 0 ? 'Start' : 'Year ' + i, X(i * 12), T + ph + 14);
+
+      const line = (fn, color) => { ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(X(0), Y(fn(0))); ctx.lineTo(X(48), Y(fn(48))); ctx.stroke(); };
+      line(petrolAt, NAVY); line(evAt, ORANGE);
+
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '700 17px ' + FONT;
+      ctx.fillStyle = NAVY; ctx.fillText('Rs ' + kfmt(petrolAt(48)), X(48) + 12, Y(petrolAt(48)) + (petrolAt(48) > evAt(48) ? -10 : 10));
+      ctx.fillStyle = '#D94E00'; ctx.fillText('Rs ' + kfmt(evAt(48)), X(48) + 12, Y(evAt(48)) + (petrolAt(48) > evAt(48) ? 10 : -10));
+
+      // legend
+      ctx.font = '600 16px ' + FONT; ctx.textBaseline = 'middle';
+      ctx.strokeStyle = NAVY; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(L, 28); ctx.lineTo(L + 30, 28); ctx.stroke();
+      ctx.fillStyle = '#222'; ctx.fillText('Petrol bike', L + 40, 28);
+      ctx.strokeStyle = ORANGE; ctx.beginPath(); ctx.moveTo(L + 170, 28); ctx.lineTo(L + 200, 28); ctx.stroke();
+      ctx.fillText('Yadea ' + r.m.name + ' (price + running costs)', L + 210, 28);
+
+      if (r.payback && r.payback <= 48) {
+        const px = X(r.payback), py = Y(petrolAt(r.payback));
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(px, py, 9, 0, 7); ctx.fill(); ctx.stroke();
+        const label = 'Pays back in ' + r.payback + ' months', tw = ctx.measureText(label).width + 24;
+        const lx = Math.min(Math.max(px - tw / 2, L), L + pw - tw), ly = Math.max(py - 54, T + 6);
+        ctx.fillStyle = '#000'; roundRect(ctx, lx, ly, tw, 32, 8); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(label, lx + 12, ly + 17);
+      }
+    });
+  }
+
+  // chart 2: monthly cost breakdown (stacked bars)
+  function chartBreakdown(r) {
+    return chart(520, 440, (ctx, w, h) => {
+      const L = 70, R = 16, T = 36, B = 112, pw = w - L - R, ph = h - T - B;
+      const bars = [
+        { label: 'Petrol bike', parts: [ { v: r.pFuel, c: NAVY, n: 'Petrol' }, { v: r.pSvc, c: '#8FA3BF', n: 'Service' } ] },
+        { label: 'Yadea ' + r.m.name, parts: [ { v: r.eElec, c: ORANGE, n: 'Electricity' }, { v: r.eSvc, c: '#FFB27A', n: 'Service' } ] }
+      ];
+      const maxV = Math.max(r.petrol, r.ev), step = niceStep(maxV, 4), yMax = step * Math.ceil(maxV / step);
+      const Y = (v) => T + ph - (v / yMax) * ph;
+      ctx.fillStyle = '#F4F4F4'; ctx.fillRect(L, T, pw, ph);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.font = '500 14px ' + FONT; ctx.fillStyle = '#6B6B70'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let v = 0; v <= yMax + 1; v += step) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + pw, Y(v)); ctx.stroke(); ctx.fillText(kfmt(v), L - 10, Y(v)); }
+      const bw = 100, gap = pw / 2;
+      bars.forEach((b, i) => {
+        const cx = L + gap * i + gap / 2; let acc = 0;
+        b.parts.forEach((p) => {
+          const y0 = Y(acc), y1 = Y(acc + p.v); ctx.fillStyle = p.c; ctx.fillRect(cx - bw / 2, y1, bw, y0 - y1);
+          if (y0 - y1 > 26) { ctx.fillStyle = p.c === NAVY || p.c === ORANGE ? '#fff' : '#000'; ctx.font = '600 14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Rs ' + kfmt(p.v), cx, (y0 + y1) / 2); }
+          acc += p.v;
+        });
+        ctx.fillStyle = '#111'; ctx.font = '700 16px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('Rs ' + Math.round(acc).toLocaleString('en-US'), cx, Y(acc) - 6);
+        ctx.font = '600 15px ' + FONT; ctx.textBaseline = 'top'; ctx.fillText(b.label, cx, T + ph + 12);
+      });
+      const leg = [ [NAVY, 'Petrol'], ['#8FA3BF', 'Petrol bike service'], [ORANGE, 'Electricity'], ['#FFB27A', 'Yadea service'] ];
+      ctx.font = '500 14px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      leg.forEach((l, i) => { const x = L + (i % 2) * 220, y = h - 46 + Math.floor(i / 2) * 26; ctx.fillStyle = l[0]; ctx.fillRect(x, y - 7, 14, 14); ctx.fillStyle = '#222'; ctx.fillText(l[1], x + 22, y); });
+    });
+  }
+
+  // chart 3: money ahead after buying the scooter, by year
+  function chartNet(r) {
+    return chart(520, 440, (ctx, w, h) => {
+      const L = 70, R = 16, T = 36, B = 56, pw = w - L - R, ph = h - T - B;
+      const vals = [0, 1, 2, 3, 4].map((y) => r.save * 12 * y - r.m.price);
+      const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+      const step = niceStep(Math.max(hi - lo, 1), 5), yMin = step * Math.floor(lo / step), yMax = step * Math.ceil(hi / step);
+      const Y = (v) => T + ph - ((v - yMin) / (yMax - yMin)) * ph;
+      ctx.fillStyle = '#F4F4F4'; ctx.fillRect(L, T, pw, ph);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.font = '500 14px ' + FONT; ctx.fillStyle = '#6B6B70'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let v = yMin; v <= yMax + 1; v += step) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + pw, Y(v)); ctx.stroke(); ctx.fillText(kfmt(v), L - 10, Y(v)); }
+      const slot = pw / 5, bw = slot * 0.62;
+      vals.forEach((v, i) => {
+        const cx = L + slot * i + slot / 2, y0 = Y(0), y1 = Y(v);
+        ctx.fillStyle = v >= 0 ? ORANGE : '#9AA0A6'; ctx.fillRect(cx - bw / 2, Math.min(y0, y1), bw, Math.abs(y1 - y0));
+        ctx.fillStyle = '#111'; ctx.font = '700 14px ' + FONT; ctx.textAlign = 'center';
+        ctx.textBaseline = v >= 0 ? 'bottom' : 'top'; ctx.fillText((v > 0 ? '+' : '') + kfmt(v), cx, v >= 0 ? y1 - 5 : y1 + 5);
+        ctx.fillStyle = '#6B6B70'; ctx.font = '500 14px ' + FONT; ctx.textBaseline = 'top'; ctx.fillText(i === 0 ? 'Start' : 'Year ' + i, cx, T + ph + 12);
+      });
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(L + pw, Y(0)); ctx.stroke();
+    });
+  }
+
+  function loadImg(src) {
+    return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  }
+
+  async function buildReport() {
+    const { jsPDF } = window.jspdf;
+    const r = calc(state.model), m = r.m;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const W = 210, M = 14;
+    const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const color = (h) => doc.setTextColor(...hex(h));
+    const text = (s, x, y, o) => doc.text(String(s), x, y, o);
+    const font = (style, size) => { doc.setFont('helvetica', style); doc.setFontSize(size); };
+
+    const logo = await loadImg(A.yadea), photo = await loadImg(A[state.model]);
+    const header = () => {
+      if (logo) { const h = 11, w = h * logo.naturalWidth / logo.naturalHeight; doc.addImage(A.yadea, 'PNG', M, 9, w, h); }
+      doc.setDrawColor(...hex(ORANGE)); doc.setLineWidth(0.8); doc.line(M, 26, W - M, 26);
+    };
+    const footer = (n) => {
+      doc.setDrawColor(220, 220, 220); doc.setLineWidth(0.2); doc.line(M, 285, W - M, 285);
+      font('normal', 8); color('#6B6B70');
+      text('Yadea Saver - Abans Auto. Estimates for guidance only. Real costs depend on riding style, roads and battery condition.', M, 290);
+      text('Page ' + n + ' of 2', W - M, 290, { align: 'right' });
+    };
+
+    /* ---- page 1 ---- */
+    header();
+    font('bold', 22); color('#000000'); text('Savings report', M, 40);
+    font('normal', 10.5); color('#555555'); text('Yadea ' + m.name + ' compared with your petrol bike', M, 47);
+
+    doc.setFillColor(245, 245, 245); doc.roundedRect(M, 53, W - 2 * M, 18, 3, 3, 'F');
+    font('normal', 8.5); color('#6B6B70'); text('PREPARED FOR', M + 5, 59); text('PHONE', M + 85, 59); text('DATE', M + 140, 59);
+    font('bold', 11); color('#000000');
+    text(state.name.trim() || '-', M + 5, 66); text(state.phone.trim() || '-', M + 85, 66);
+    text(new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), M + 140, 66);
+
+    // scooter card
+    const pw = 84, ph = photo ? pw * photo.naturalHeight / photo.naturalWidth : 70;
+    if (photo) doc.addImage(A[state.model], 'JPEG', M, 78, pw, ph);
+    font('bold', 17); color('#000000'); text('Yadea ' + m.name, M + pw + 8, 90);
+    font('bold', 13); color('#D94E00'); text('Rs ' + m.price.toLocaleString('en-US'), M + pw + 8, 98);
+    font('normal', 10.5); color('#333333');
+    [['Motor', m.motor], ['Range per charge', m.range + ' km (maker claim)'], ['Electricity per full charge', m.units + ' units'], ['Service price', 'Rs ' + CONFIG.evService.cost.toLocaleString('en-US')]]
+      .forEach((p, i) => { color('#6B6B70'); text(p[0], M + pw + 8, 108 + i * 7); color('#000000'); text(p[1], M + pw + 62, 108 + i * 7); });
+
+    let y = 78 + ph + 10;
+    font('bold', 12); color('#000000'); text('Your ride', M, y);
+    const bike = CONFIG.bikes.find((b) => b.id === state.bikeId);
+    const ride = [
+      ['Petrol bike', bike ? bike.name : 'Your bike'], ['Fuel use', r.kmpl + ' km per litre'],
+      ['Distance', r.km + ' km a day, ' + r.days + ' days a month'], ['Per month', Math.round(r.kmMonth).toLocaleString('en-US') + ' km, ' + r.litres.toFixed(1) + ' litres']
+    ];
+    font('normal', 10);
+    ride.forEach((p, i) => { const x = M + (i % 2) * 92, yy = y + 8 + Math.floor(i / 2) * 7; color('#6B6B70'); text(p[0], x, yy); color('#000000'); text(p[1], x + 26, yy); });
+    y += 28;
+
+    // table
+    const cols = [M, M + 38, M + 86, M + 134], cw = W - 2 * M;
+    doc.setFillColor(0, 0, 0); doc.rect(M, y, cw, 9, 'F');
+    font('bold', 10); doc.setTextColor(255, 255, 255);
+    text('Period', cols[0] + 3, y + 6); text('Petrol bike', cols[1] + 3, y + 6); text('Yadea ' + m.name, cols[2] + 3, y + 6); text('You save', cols[3] + 3, y + 6);
+    [['today', 'Today'], ['month', 'Month'], ['year', 'Year'], ['five', '4 years']].forEach((p, i) => {
+      const k = PERIODS[p[0]].f(r), yy = y + 9 + i * 10;
+      if (i % 2 === 0) { doc.setFillColor(245, 245, 245); doc.rect(M, yy, cw, 10, 'F'); }
+      font('normal', 10.5); color('#000000'); text(p[1], cols[0] + 3, yy + 6.5);
+      text('Rs ' + Math.round(r.petrol * k).toLocaleString('en-US'), cols[1] + 3, yy + 6.5);
+      text('Rs ' + Math.round(r.ev * k).toLocaleString('en-US'), cols[2] + 3, yy + 6.5);
+      font('bold', 10.5); color('#D94E00'); text((r.save < 0 ? '-' : '') + 'Rs ' + Math.round(Math.abs(r.save * k)).toLocaleString('en-US'), cols[3] + 3, yy + 6.5);
+    });
+    y += 9 + 40 + 10;
+
+    // payback box
+    doc.setFillColor(...hex(ORANGE)); doc.roundedRect(M, y, cw, 24, 4, 4, 'F');
+    font('bold', 12); color('#000000');
+    if (r.payback) {
+      const net5 = r.save * 48 - m.price;
+      text('Pays for itself in ' + monthsText(r.payback), M + 6, y + 10);
+      font('normal', 10.5);
+      text(net5 >= 0 ? 'After 4 years you are Rs ' + Math.round(net5).toLocaleString('en-US') + ' better off, after paying for the scooter.'
+                     : 'After 4 years you have earned back all but Rs ' + Math.round(-net5).toLocaleString('en-US') + ' of the price.', M + 6, y + 18);
+    } else { text('At this ride the scooter does not save money.', M + 6, y + 14); }
+    footer(1);
+
+    /* ---- page 2 ---- */
+    doc.addPage(); header();
+    font('bold', 14); color('#000000'); text('Total cost over 4 years', M, 38);
+    font('normal', 9.5); color('#555555'); text('The Yadea line starts at the scooter price. Where the lines cross, the scooter has paid for itself.', M, 44);
+    doc.addImage(chartCumulative(r), 'PNG', M, 48, cw, cw * 480 / 1000);
+    let y2 = 48 + cw * 0.48 + 10;
+
+    font('bold', 12); color('#000000'); text('Monthly cost split', M, y2); text('Money ahead by year', M + 94, y2);
+    const hw = 88;
+    doc.addImage(chartBreakdown(r), 'PNG', M, y2 + 3, hw, hw * 440 / 520);
+    doc.addImage(chartNet(r), 'PNG', M + 94, y2 + 3, hw, hw * 440 / 520);
+    y2 += 3 + hw * 440 / 520 + 8;
+
+    font('bold', 11); color('#000000'); text('How we worked this out', M, y2);
+    font('normal', 8.8); color('#444444');
+    const lines = [
+      'Petrol: Rs ' + CONFIG.petrolPrice + ' per litre (set ' + CONFIG.petrolPriceDate + '). Petrol bike service Rs ' + CONFIG.petrolService.cost.toLocaleString('en-US') + ' every ' + CONFIG.petrolService.everyKm.toLocaleString('en-US') + ' km or ' + CONFIG.petrolService.everyMonths + ' months. Yadea service Rs ' + CONFIG.evService.cost.toLocaleString('en-US') + ' on the same schedule.',
+      'Electricity: your home uses ' + CONFIG.homeUnits + ' units a month today. Charging adds ' + r.units.toFixed(1) + ' units a month, priced with the domestic tariff effective 11 May 2026.',
+      'Range is counted at ' + Math.round(CONFIG.rangeFactor * 100) + '% of the maker claim. Prices are held at today\'s level for all 4 years. Resale value and loan interest are not included.'
+    ];
+    let ly = y2 + 6;
+    lines.forEach((l) => { const parts = doc.splitTextToSize(l, cw); doc.text(parts, M, ly); ly += parts.length * 4.2 + 1.5; });
+    footer(2);
+
+    const safe = (state.name.trim() || 'customer').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, '-') || 'customer';
+    return { doc: doc, name: 'Yadea-' + m.name.replace(/\s+/g, '') + '-savings-report-' + safe + '.pdf' };
+  }
+
+  async function downloadReport() {
+    const btn = $('pdfBtn');
+    if (!window.jspdf) { btn.textContent = 'PDF tool missing (vendor folder)'; return; }
+    btn.disabled = true; btn.textContent = 'Preparing report...';
+    try { const rep = await buildReport(); rep.doc.save(rep.name); btn.textContent = 'Download PDF report'; }
+    catch (e) { console.error(e); btn.textContent = 'Could not make the PDF. Try again'; }
+    btn.disabled = false;
+    setTimeout(() => { if (!btn.disabled) btn.textContent = 'Download PDF report'; }, 2500);
+  }
+
+  /* ====================== events ====================== */
+
+  document.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go]');
+    if (go) { goTo(Number(go.dataset.go)); return; }
+
+    const tab = e.target.closest('#tabs button');
+    if (tab) { state.period = tab.dataset.period; render(); return; }
+
+    const head = e.target.closest('.acc-head');
+    if (head) {
+      const open = head.parentElement.classList.toggle('open');
+      head.setAttribute('aria-expanded', String(open));
+      return;
+    }
+
+    const chip = e.target.closest('#modelChips .chip-btn');
+    if (chip) { state.model = chip.dataset.model; persist(); render(); return; }
+
+    const interest = e.target.closest('#interestChips .chip-btn');
+    if (interest) { state.interest = interest.dataset.interest; $('formError').textContent = ''; persist(); renderChips(); return; }
+
+    const card = e.target.closest('#modelList .model');
+    if (card) { state.model = card.dataset.model; persist(); goTo(3); }
+  });
+
+  $('bike').addEventListener('change', (e) => {
+    state.bikeId = e.target.value;
+    const b = CONFIG.bikes.find((x) => x.id === state.bikeId);
+    if (b) { state.kmpl = b.kmpl; $('kmpl').value = b.kmpl; }
+    persist(); render();
+  });
+
+  ['kmpl', 'km', 'days'].forEach((id) => {
+    $(id).addEventListener('input', (e) => { state[id] = e.target.value; persist(); render(); });
+  });
+
+  ['name', 'phone'].forEach((id) => {
+    $(id).addEventListener('input', (e) => { state[id] = e.target.value; e.target.removeAttribute('aria-invalid'); $('formError').textContent = ''; });
+  });
+
+  $('loginBtn').addEventListener('click', submitLead);
+  $('loginForm').addEventListener('submit', (e) => { e.preventDefault(); submitLead(); });
+  $('pdfBtn').addEventListener('click', downloadReport);
+
+  goTo(0);
+})();
+</script>
+</body>
+</html>
